@@ -1,6 +1,902 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BabyLog — Newborn Tracker
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+  <title>BabyLog</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --pink:#E87DA0;--pink-dark:#C45A7D;--pink-light:#FFF0F7;
+      --lav:#9B8EC4;--mint:#6BC99A;--amber:#F5A623;--danger:#E05C5C;
+      --bg:#FFF8FA;--card:#fff;--border:#F0E4EC;
+      --text:#2C3E50;--text-m:#6B7C93;--text-l:#A8B5C1;
+      --shadow:0 2px 16px rgba(232,125,160,.12);
+      --r:16px;--r-sm:10px;--nav:68px;--hdr:60px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    /* HEADER */
+    .hdr{position:fixed;top:0;left:0;right:0;height:var(--hdr);background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;z-index:100;gap:10px}
+    .hdr-logo{font-size:1.05rem;font-weight:800;color:var(--pink-dark)}
+    .hdr-baby{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--text-m)}
+    .hdr-av{width:32px;height:32px;border-radius:50%;background:var(--pink-light);display:flex;align-items:center;justify-content:center;font-size:1rem}
+    /* MAIN */
+    .main{padding:calc(var(--hdr)+14px) 14px calc(var(--nav)+14px);max-width:480px;margin:0 auto}
+    /* VIEWS */
+    .view{display:none}.view.active{display:block}
+    /* BOTTOM NAV */
+    .bnav{position:fixed;bottom:0;left:0;right:0;height:var(--nav);background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100}
+    .ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--text-l);transition:color .2s;padding:6px 0;user-select:none}
+    .ni.active{color:var(--pink)}
+    .ni svg{width:20px;height:20px}
+    .ni span{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+    /* CARDS */
+    .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:15px;margin-bottom:11px}
+    .ct{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-l);margin-bottom:11px}
+    /* STAT GRID */
+    .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}
+    .sc{background:var(--card);border-radius:var(--r-sm);padding:13px;box-shadow:var(--shadow)}
+    .sc .ico{font-size:1.3rem;margin-bottom:4px}
+    .sc .val{font-size:1.45rem;font-weight:800}
+    .sc .lbl{font-size:.68rem;color:var(--text-l);font-weight:500}
+    .sc .sub{font-size:.66rem;color:var(--text-m);margin-top:2px}
+    /* BUTTONS */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:var(--r-sm);border:none;font-size:.88rem;font-weight:600;cursor:pointer;transition:transform .1s,opacity .2s;user-select:none}
+    .btn:active{transform:scale(.97)}
+    .btn-p{background:var(--pink);color:#fff}
+    .btn-p:hover{background:var(--pink-dark)}
+    .btn-o{background:transparent;border:1.5px solid var(--pink);color:var(--pink)}
+    .btn-g{background:var(--pink-light);color:var(--pink-dark)}
+    .btn-w{width:100%}.btn-sm{padding:7px 13px;font-size:.8rem}
+    /* FORMS */
+    .fg{margin-bottom:14px}
+    .fl{display:block;font-size:.77rem;font-weight:600;color:var(--text-m);margin-bottom:5px}
+    .fi{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:.92rem;color:var(--text);background:#fff;outline:none;transition:border-color .2s}
+    .fi:focus{border-color:var(--pink)}
+    .seg{display:flex;background:var(--border);border-radius:var(--r-sm);padding:3px;gap:3px}
+    .sb{flex:1;padding:8px;border:none;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;background:transparent;color:var(--text-m);transition:all .2s}
+    .sb.active{background:#fff;color:var(--pink-dark);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+    /* FEED TYPE */
+    .ftg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:18px}
+    .ftb{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 5px;border:2px solid var(--border);border-radius:11px;background:#fff;cursor:pointer;transition:all .2s}
+    .ftb.active{border-color:var(--pink);background:var(--pink-light)}
+    .ftb .ico{font-size:1.4rem}.ftb .lbl{font-size:.67rem;font-weight:600;color:var(--text-m);text-align:center}
+    .ftb.active .lbl{color:var(--pink-dark)}
+    /* TIMER */
+    .td{text-align:center;padding:16px 0}
+    .tt{font-size:2.8rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-1px}
+    .ts{display:flex;gap:9px;justify-content:center;margin:14px 0}
+    .sdb{flex:1;padding:13px;border:2.5px solid var(--border);border-radius:11px;background:#fff;font-size:.87rem;font-weight:700;cursor:pointer;transition:all .2s;text-align:center}
+    .sdb.al{border-color:#E87DA0;background:#FFF0F5;color:#C45A7D}
+    .sdb.ar{border-color:#9B8EC4;background:#F5F0FF;color:#7A6CA8}
+    .sd{font-size:.67rem;color:var(--text-l);margin-top:3px}
+    /* FEED ITEM */
+    .fi-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+    .fi-row:last-child{border-bottom:none}
+    .fi-ico{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+    .fi-body{flex:1;min-width:0}
+    .fi-type{font-size:.85rem;font-weight:600}
+    .fi-det{font-size:.75rem;color:var(--text-m);margin-top:2px}
+    .fi-time{font-size:.72rem;color:var(--text-l);flex-shrink:0;text-align:right}
+    .del-btn{width:26px;height:26px;border:none;background:#FFF0F0;color:var(--danger);border-radius:50%;cursor:pointer;font-size:.75rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    /* DIAPER */
+    .dtg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+    .dtb{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 7px;border:2px solid var(--border);border-radius:11px;background:#fff;cursor:pointer;transition:all .2s}
+    .dtb.active{border-color:var(--amber);background:#FFF8EE}
+    .dtb .ico{font-size:1.6rem}.dtb .lbl{font-size:.72rem;font-weight:600;color:var(--text-m)}
+    .dtb.active .lbl{color:#C07A0A}
+    /* WEIGHT */
+    .wcc{position:relative;height:210px;margin-bottom:4px}
+    .we{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--border)}
+    .we:last-child{border-bottom:none}
+    .wb{background:var(--pink-light);color:var(--pink-dark);font-weight:700;font-size:.87rem;padding:5px 11px;border-radius:18px;min-width:76px;text-align:center}
+    .wi{flex:1}.wd{font-size:.79rem;color:var(--text-m)}.wa{font-size:.68rem;color:var(--text-l);margin-top:2px}
+    .wdiff{font-size:.74rem;font-weight:600;padding:2px 7px;border-radius:9px}
+    .wup{background:#E8F8EF;color:#2D8A56}.wdn{background:#FEE8E8;color:#C04040}
+    /* VACCINE */
+    .vag{margin-bottom:18px}
+    .val-{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;font-weight:700;color:var(--text-m);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px}
+    .vad{width:7px;height:7px;border-radius:50%;background:var(--pink)}
+    .vi{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;background:#fff;border-radius:11px;box-shadow:var(--shadow);margin-bottom:7px}
+    .vc{width:21px;height:21px;border:2px solid var(--border);border-radius:50%;flex-shrink:0;margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:.75rem}
+    .vc.done{background:var(--mint);border-color:var(--mint);color:#fff}
+    .vc.ov{border-color:var(--danger)}
+    .vb{flex:1}
+    .vn{font-size:.85rem;font-weight:700}
+    .vdesc{font-size:.72rem;color:var(--text-m);margin-top:2px;line-height:1.4}
+    .vdate{font-size:.69rem;color:var(--text-l);margin-top:3px}
+    .vs{font-size:.67rem;font-weight:600;padding:2px 8px;border-radius:18px;flex-shrink:0}
+    .vs.done{background:#E8F8EF;color:#2D8A56}
+    .vs.up{background:#FFF8EE;color:#C07A0A}
+    .vs.ov{background:#FEE8E8;color:#C04040}
+    .vs.fut{background:#F4F4F8;color:var(--text-l)}
+    /* LAST FEED BANNER */
+    .lfb{background:linear-gradient(135deg,var(--pink) 0%,var(--lav) 100%);color:#fff;border-radius:var(--r);padding:16px 18px;margin-bottom:11px;display:flex;align-items:center;gap:13px}
+    .lfb-ico{font-size:1.9rem}
+    .lfb-main{font-size:1.05rem;font-weight:700}
+    .lfb-sub{font-size:.79rem;opacity:.85;margin-top:2px}
+    .lfb-nxt{font-size:.75rem;opacity:.8;margin-top:5px}
+    /* SETUP */
+    .setup{position:fixed;inset:0;background:linear-gradient(160deg,#FFF0F7 0%,#F0F4FF 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;z-index:300;overflow-y:auto}
+    .setup-emoji{font-size:3.5rem;margin-bottom:14px}
+    .setup-title{font-size:1.7rem;font-weight:800;text-align:center;margin-bottom:7px}
+    .setup-sub{font-size:.92rem;color:var(--text-m);text-align:center;margin-bottom:26px}
+    .setup-form{width:100%;max-width:340px}
+    /* DATE NAV */
+    .dn{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .dn-btn{width:34px;height:34px;border:1.5px solid var(--border);background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.88rem}
+    .dn-lbl{font-size:.88rem;font-weight:600}
+    /* INFO BOX */
+    .ib{background:#F0F7FF;border-left:3px solid #4A90D9;border-radius:0 8px 8px 0;padding:11px 13px;margin-bottom:11px;font-size:.79rem;color:#2C5282;line-height:1.5}
+    /* EMPTY */
+    .empty{text-align:center;padding:28px 14px;color:var(--text-l)}
+    .empty .ico{font-size:2.5rem;margin-bottom:10px}
+    .empty p{font-size:.87rem}
+    /* BADGE */
+    .badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:18px;font-size:.69rem;font-weight:600}
+    .bp{background:var(--pink-light);color:var(--pink-dark)}
+    .bm{background:#E8F8EF;color:#2D8A56}
+    .ba{background:#FFF8EE;color:#C07A0A}
+    /* LEGEND */
+    .leg{display:flex;gap:11px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+    .li{display:flex;align-items:center;gap:5px;font-size:.69rem;color:var(--text-m)}
+    .ld{width:8px;height:8px;border-radius:50%}
+    /* TOAST */
+    .toast{position:fixed;bottom:calc(var(--nav)+14px);left:50%;transform:translateX(-50%) translateY(16px);background:#2C3E50;color:#fff;padding:9px 18px;border-radius:22px;font-size:.82rem;font-weight:500;opacity:0;transition:all .3s;z-index:500;white-space:nowrap;pointer-events:none}
+    .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+    /* SECTION HEADER */
+    .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+    .stitle{font-size:1.08rem;font-weight:700}
+  </style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div class="setup" id="setup">
+  <div class="setup-emoji">👶</div>
+  <h1 class="setup-title">Selamat Datang!</h1>
+  <p class="setup-sub">Setup profil si kecil dulu ya.</p>
+  <div class="setup-form">
+    <div class="fg"><label class="fl">Nama Bayi</label><input class="fi" id="sName" placeholder="Contoh: Hana"/></div>
+    <div class="fg"><label class="fl">Tanggal Lahir</label><input type="date" class="fi" id="sDob"/></div>
+    <div class="fg"><label class="fl">Berat Lahir (gram)</label><input type="number" class="fi" id="sBw" placeholder="Contoh: 3200"/></div>
+    <div class="fg">
+      <label class="fl">Jenis Kelamin</label>
+      <div class="seg">
+        <button class="sb active" data-g="P" onclick="selGender(this)">👧 Perempuan</button>
+        <button class="sb" data-g="L" onclick="selGender(this)">👦 Laki-laki</button>
+      </div>
+    </div>
+    <button class="btn btn-p btn-w" style="padding:14px;border-radius:13px;font-size:.95rem" onclick="saveProfile()">Mulai Tracking 🚀</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="hdr" id="appHdr" style="display:none">
+  <div class="hdr-logo">🍼 BabyLog</div>
+  <div class="hdr-baby">
+    <div class="hdr-av">👶</div>
+    <div>
+      <div style="font-weight:700;color:var(--text);font-size:.85rem" id="hName"></div>
+      <div style="font-size:.69rem;color:var(--text-m)" id="hAge"></div>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main" id="appMain" style="display:none">
+
+<!-- ── DASHBOARD ── -->
+<section class="view active" id="vDash">
+  <div class="dn">
+    <button class="dn-btn" onclick="shiftDay(-1)">‹</button>
+    <span class="dn-lbl" id="dashLbl">Hari ini</span>
+    <button class="dn-btn" onclick="shiftDay(1)" id="dayNext">›</button>
+  </div>
+  <div class="lfb" id="lfb">
+    <div class="lfb-ico">🍼</div>
+    <div>
+      <div class="lfb-main" id="lfbMain">Belum ada catatan</div>
+      <div class="lfb-sub" id="lfbSub">Catat menyusui pertama</div>
+      <div class="lfb-nxt" id="lfbNxt"></div>
+    </div>
+  </div>
+  <div class="sg">
+    <div class="sc"><div class="ico">🤱</div><div class="val" id="dBS">0</div><div class="lbl">Sesi Menyusui</div><div class="sub" id="dBT">0 mnt total</div></div>
+    <div class="sc"><div class="ico">🍼</div><div class="val" id="dFL">0</div><div class="lbl">ml Sufor / ASIP</div><div class="sub" id="dFC">0 kali pemberian</div></div>
+    <div class="sc"><div class="ico">💧</div><div class="val" id="dWD">0</div><div class="lbl">Popok Basah</div><div class="sub" id="dDD">0 popok kotor</div></div>
+    <div class="sc"><div class="ico">⏰</div><div class="val" id="dSL">—</div><div class="lbl">Jam Sejak Menyusui</div><div class="sub" id="dTF">0 sesi hari ini</div></div>
+  </div>
+  <div class="card">
+    <div class="sh"><div class="ct" style="margin:0">Catatan Hari Ini</div><button class="btn btn-g btn-sm" onclick="showView('vFeed')">+ Tambah</button></div>
+    <div id="dashList"><div class="empty"><div class="ico">📋</div><p>Belum ada catatan.</p></div></div>
+  </div>
+  <div class="ib" id="idaiTip">📌 <strong>Tips IDAI:</strong> ASI eksklusif dianjurkan selama 6 bulan pertama kehidupan.</div>
+</section>
+
+<!-- ── FEEDING ── -->
+<section class="view" id="vFeed">
+  <div class="sh"><div class="stitle">Catat Menyusui</div></div>
+  <div class="ftg">
+    <div class="ftb active" data-type="breast" onclick="selFeedType(this)"><div class="ico">🤱</div><div class="lbl">Menyusui</div></div>
+    <div class="ftb" data-type="pump" onclick="selFeedType(this)"><div class="ico">🧴</div><div class="lbl">Pompa ASI</div></div>
+    <div class="ftb" data-type="bottle" onclick="selFeedType(this)"><div class="ico">🍶</div><div class="lbl">ASIP Botol</div></div>
+    <div class="ftb" data-type="formula" onclick="selFeedType(this)"><div class="ico">🍼</div><div class="lbl">Sufor</div></div>
+  </div>
+
+  <!-- BREAST -->
+  <div class="card" id="pBreast">
+    <div class="ct">Timer Menyusui</div>
+    <div class="ts">
+      <button class="sdb" id="btnL" onclick="actSide('L')">← Kiri<div class="sd" id="durL">0 mnt</div></button>
+      <button class="sdb" id="btnR" onclick="actSide('R')">Kanan →<div class="sd" id="durR">0 mnt</div></button>
+    </div>
+    <div class="td"><div class="tt" id="tmrDisp">00:00</div><div style="font-size:.77rem;color:var(--text-l);margin-top:3px" id="tmrLbl">Pilih sisi untuk mulai</div></div>
+    <div style="display:flex;gap:9px">
+      <button class="btn btn-o btn-w" id="btnTmr" onclick="togTmr()">▶ Mulai</button>
+      <button class="btn btn-g" onclick="rstTmr()">↺</button>
+    </div>
+    <div class="fg" style="margin-top:14px"><label class="fl">Waktu Mulai</label><input type="datetime-local" class="fi" id="brstTime"/></div>
+    <div class="fg"><label class="fl">Catatan</label><input class="fi" id="brstNote" placeholder="opsional..."/></div>
+    <button class="btn btn-p btn-w" onclick="saveBreast()">💾 Simpan Catatan</button>
+  </div>
+
+  <!-- PUMP -->
+  <div class="card" id="pPump" style="display:none">
+    <div class="ct">Pompa ASI</div>
+    <div class="td"><div class="tt" id="pmpDisp">00:00</div><div style="font-size:.77rem;color:var(--text-l);margin-top:3px">Durasi memompa</div></div>
+    <div style="display:flex;gap:9px;margin-bottom:14px">
+      <button class="btn btn-o btn-w" id="btnPmp" onclick="togPmp()">▶ Mulai</button>
+      <button class="btn btn-g" onclick="rstPmp()">↺</button>
+    </div>
+    <div class="fg"><label class="fl">Hasil Pompa (ml)</label><input type="number" class="fi" id="pmpAmt" placeholder="Contoh: 60" min="0" step="5"/></div>
+    <div class="fg"><label class="fl">Waktu</label><input type="datetime-local" class="fi" id="pmpTime"/></div>
+    <div class="fg"><label class="fl">Catatan</label><input class="fi" id="pmpNote" placeholder="opsional..."/></div>
+    <button class="btn btn-p btn-w" onclick="savePump()">💾 Simpan</button>
+  </div>
+
+  <!-- BOTTLE -->
+  <div class="card" id="pBottle" style="display:none">
+    <div class="ct">ASIP Botol</div>
+    <div class="fg"><label class="fl">Jumlah (ml)</label><input type="number" class="fi" id="botAmt" placeholder="Contoh: 60" min="0" step="5"/></div>
+    <div class="fg"><label class="fl">Waktu</label><input type="datetime-local" class="fi" id="botTime"/></div>
+    <div class="fg"><label class="fl">Catatan</label><input class="fi" id="botNote" placeholder="opsional..."/></div>
+    <button class="btn btn-p btn-w" onclick="saveBottle()">💾 Simpan</button>
+  </div>
+
+  <!-- FORMULA -->
+  <div class="card" id="pFormula" style="display:none">
+    <div class="ct">Susu Formula</div>
+    <div class="ib">📌 <strong>IDAI:</strong> Sufor diberikan hanya jika ASI tidak mencukupi. Konsultasikan dengan dokter anak.</div>
+    <div class="fg"><label class="fl">Jumlah (ml)</label><input type="number" class="fi" id="fmlAmt" placeholder="Contoh: 60" min="0" step="5"/></div>
+    <div class="fg"><label class="fl">Merek / Jenis</label><input class="fi" id="fmlBrand" placeholder="Contoh: Bebelac 1"/></div>
+    <div class="fg"><label class="fl">Waktu</label><input type="datetime-local" class="fi" id="fmlTime"/></div>
+    <div class="fg"><label class="fl">Catatan</label><input class="fi" id="fmlNote" placeholder="opsional..."/></div>
+    <button class="btn btn-p btn-w" onclick="saveFormula()">💾 Simpan</button>
+  </div>
+
+  <div class="card">
+    <div class="ct">Riwayat Hari Ini</div>
+    <div id="feedHist"><div class="empty"><div class="ico">📋</div><p>Belum ada catatan hari ini.</p></div></div>
+  </div>
+</section>
+
+<!-- ── DIAPER ── -->
+<section class="view" id="vDiaper">
+  <div class="sh"><div class="stitle">Catat Popok</div></div>
+  <div class="card">
+    <div class="ct">Jenis Popok</div>
+    <div class="dtg">
+      <div class="dtb active" data-dtype="wet" onclick="selDiaper(this)"><div class="ico">💧</div><div class="lbl">Pipis</div></div>
+      <div class="dtb" data-dtype="dirty" onclick="selDiaper(this)"><div class="ico">💩</div><div class="lbl">BAB</div></div>
+      <div class="dtb" data-dtype="mixed" onclick="selDiaper(this)"><div class="ico">💧💩</div><div class="lbl">Keduanya</div></div>
+    </div>
+    <div class="fg"><label class="fl">Warna BAB (opsional)</label>
+      <select class="fi" id="dColor">
+        <option value="">— Pilih jika BAB —</option>
+        <option value="kuning">Kuning (normal ASI)</option>
+        <option value="hijau">Hijau (normal)</option>
+        <option value="coklat">Coklat (normal)</option>
+        <option value="hitam">Hitam / Mekonium (normal 1-3 hari)</option>
+        <option value="putih">Putih / Pucat ⚠️ perlu dokter</option>
+        <option value="merah">Merah / Ada darah ⚠️ perlu dokter</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">Waktu</label><input type="datetime-local" class="fi" id="dTime"/></div>
+    <div class="fg"><label class="fl">Catatan</label><input class="fi" id="dNote" placeholder="opsional..."/></div>
+    <button class="btn btn-p btn-w" onclick="saveDiaper()">💾 Simpan</button>
+  </div>
+  <div class="ib">📌 <strong>IDAI:</strong> Bayi ASI normal BAK 6-8x/hari. Warna kuning mustard normal untuk bayi ASI.</div>
+  <div class="sg">
+    <div class="sc"><div class="ico">💧</div><div class="val" id="dpW">0</div><div class="lbl">Popok Pipis</div></div>
+    <div class="sc"><div class="ico">💩</div><div class="val" id="dpD">0</div><div class="lbl">Popok BAB</div></div>
+  </div>
+  <div class="card">
+    <div class="ct">Riwayat Hari Ini</div>
+    <div id="diaperHist"><div class="empty"><div class="ico">📋</div><p>Belum ada catatan.</p></div></div>
+  </div>
+</section>
+
+<!-- ── WEIGHT ── -->
+<section class="view" id="vWeight">
+  <div class="sh"><div class="stitle">Tumbuh Kembang</div></div>
+  <div class="card">
+    <div class="ct">Tambah Data Berat</div>
+    <div style="display:flex;gap:9px">
+      <div class="fg" style="flex:1;margin-bottom:0"><label class="fl">Berat (gram)</label><input type="number" class="fi" id="wGram" placeholder="Contoh: 3800" min="500" max="30000" step="10"/></div>
+      <div class="fg" style="flex:1;margin-bottom:0"><label class="fl">Tanggal</label><input type="date" class="fi" id="wDate"/></div>
+    </div>
+    <div class="fg" style="margin-top:11px;margin-bottom:0"><input class="fi" id="wNote" placeholder="Catatan (opsional, misal: timbang di Posyandu)"/></div>
+    <button class="btn btn-p btn-w" style="margin-top:11px" onclick="saveWeight()">+ Tambah Data Berat</button>
+  </div>
+  <div class="card">
+    <div class="sh" style="margin-bottom:4px">
+      <div class="ct" style="margin:0">Grafik Berat Badan (WHO/IDAI)</div>
+      <div class="badge bp" id="wPct">WHO</div>
+    </div>
+    <div class="leg">
+      <div class="li"><div class="ld" style="background:#E87DA0"></div>Berat Bayi</div>
+      <div class="li"><div class="ld" style="background:#6BC99A"></div>P50 Median</div>
+      <div class="li"><div class="ld" style="background:#B8A9D9"></div>P3 / P97</div>
+    </div>
+    <div class="wcc"><canvas id="wChart"></canvas></div>
+    <div style="font-size:.68rem;color:var(--text-l);text-align:center;margin-top:4px">Kurva pertumbuhan WHO — diadopsi oleh IDAI</div>
+  </div>
+  <div class="card" id="wSumCard"><div class="ct">Ringkasan Pertumbuhan</div><div id="wSum"><div class="empty"><div class="ico">⚖️</div><p>Belum ada data berat.</p></div></div></div>
+  <div class="card"><div class="ct">Riwayat Penimbangan</div><div id="wHist"><div class="empty"><div class="ico">📋</div><p>Belum ada data.</p></div></div></div>
+</section>
+
+<!-- ── VACCINE ── -->
+<section class="view" id="vVaccine">
+  <div class="sh"><div class="stitle">Jadwal Imunisasi</div></div>
+  <div class="ib">💉 <strong>Jadwal IDAI 2023</strong> — Ikatan Dokter Anak Indonesia. Selalu konsultasikan dengan dokter anak Anda.</div>
+  <div class="card" style="padding:11px 14px;margin-bottom:11px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div><div style="font-size:.75rem;color:var(--text-m)">Usia Bayi</div><div style="font-size:1.05rem;font-weight:700" id="vAge">—</div></div>
+      <div style="display:flex;gap:7px"><div class="badge bm" id="vDone">0 selesai</div><div class="badge ba" id="vPend">0 mendatang</div></div>
+    </div>
+  </div>
+  <div id="vTimeline"></div>
+</section>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<nav class="bnav" id="appNav" style="display:none">
+  <div class="ni active" id="ni-vDash" onclick="showView('vDash')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Beranda</span>
+  </div>
+  <div class="ni" id="ni-vFeed" onclick="showView('vFeed')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a5 5 0 0 1 5 5c0 3-5 11-5 11S7 10 7 7a5 5 0 0 1 5-5z"/><circle cx="12" cy="7" r="2" fill="currentColor" stroke="none"/></svg>
+    <span>Menyusui</span>
+  </div>
+  <div class="ni" id="ni-vDiaper" onclick="showView('vDiaper')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l4-4h10l4 4v6l-4 4H7l-4-4V9z"/><path d="M7 5l2 4h6l2-4"/></svg>
+    <span>Popok</span>
+  </div>
+  <div class="ni" id="ni-vWeight" onclick="showView('vWeight')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    <span>Tumbuh</span>
+  </div>
+  <div class="ni" id="ni-vVaccine" onclick="showView('vVaccine')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="18" x2="18" y2="6"/><path d="M8 6l4-4 4 4"/><path d="M16 18l4-4-4-4"/><line x1="4" y1="20" x2="8" y2="16"/></svg>
+    <span>Imunisasi</span>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+<script>
+// ── STATE ──
+const DB={
+  ld(k,d){try{return JSON.parse(localStorage.getItem('bl_'+k))??d}catch{return d}},
+  sv(k,v){localStorage.setItem('bl_'+k,JSON.stringify(v))}
+};
+let S={
+  profile:DB.ld('profile',null),
+  feeds:DB.ld('feeds',[]),
+  diapers:DB.ld('diapers',[]),
+  weights:DB.ld('weights',[]),
+  vaccines:DB.ld('vaccines',{}),
+  view:'vDash',
+  dashDate:new Date().toISOString().slice(0,10)
+};
+function save(){DB.sv('feeds',S.feeds);DB.sv('diapers',S.diapers);DB.sv('weights',S.weights);DB.sv('vaccines',S.vaccines)}
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded',()=>{
+  if(!S.profile){
+    document.getElementById('setup').style.display='flex';
+    document.getElementById('sDob').value=new Date().toISOString().slice(0,10);
+  } else { launch() }
+  setDTDefaults();
+});
+
+function setDTDefaults(){
+  const now=new Date(),loc=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  ['brstTime','pmpTime','botTime','fmlTime','dTime'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=loc});
+  const td=new Date().toISOString().slice(0,10);
+  const wd=document.getElementById('wDate');if(wd)wd.value=td;
+}
+
+function launch(){
+  document.getElementById('setup').style.display='none';
+  document.getElementById('appHdr').style.display='flex';
+  document.getElementById('appMain').style.display='block';
+  document.getElementById('appNav').style.display='flex';
+  updHdr();refreshDash();renderFeedHist();renderDiaperHist();updDiaperStats();renderWeight();renderVaccine();
+}
+
+// ── PROFILE ──
+let selG='P';
+function selGender(btn){document.querySelectorAll('[data-g]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');selG=btn.dataset.g}
+function saveProfile(){
+  const name=document.getElementById('sName').value.trim();
+  const dob=document.getElementById('sDob').value;
+  const bw=parseInt(document.getElementById('sBw').value);
+  if(!name){toast('Masukkan nama bayi');return}
+  if(!dob){toast('Pilih tanggal lahir');return}
+  if(!bw||bw<500){toast('Masukkan berat lahir yang valid (gram)');return}
+  S.profile={name,dob,bw,gender:selG};
+  DB.sv('profile',S.profile);
+  S.weights.push({id:uid(),weight:bw,date:dob,note:'Berat lahir',ts:new Date(dob).getTime()});
+  save();launch();
+}
+
+// ── NAV ──
+function showView(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('active'));
+  document.getElementById(v).classList.add('active');
+  const ni=document.getElementById('ni-'+v);if(ni)ni.classList.add('active');
+  S.view=v;setDTDefaults();window.scrollTo(0,0);
+  if(v==='vDash')refreshDash();
+  if(v==='vFeed')renderFeedHist();
+  if(v==='vDiaper'){renderDiaperHist();updDiaperStats()}
+  if(v==='vWeight'){renderWeight();renderWHist()}
+  if(v==='vVaccine')renderVaccine();
+}
+
+// ── HEADER ──
+function updHdr(){
+  if(!S.profile)return;
+  document.getElementById('hName').textContent=S.profile.name;
+  document.getElementById('hAge').textContent=calcAge(S.profile.dob);
+}
+function calcAge(dob){
+  const d=Math.floor((Date.now()-new Date(dob))/86400000);
+  if(d<7)return d+' hari';
+  if(d<30)return Math.floor(d/7)+' mgg '+d%7+' hari';
+  const m=Math.floor(d/30.44);
+  if(m<24)return m+' bulan';
+  return Math.floor(m/12)+' thn '+m%12+' bln';
+}
+function calcAgeM(dob){
+  const b=new Date(dob),n=new Date();
+  return(n.getFullYear()-b.getFullYear())*12+(n.getMonth()-b.getMonth())+(n.getDate()>=b.getDate()?0:-1);
+}
+
+// ── DASHBOARD ──
+function shiftDay(d){
+  const dt=new Date(S.dashDate+'T12:00:00');dt.setDate(dt.getDate()+d);
+  S.dashDate=dt.toISOString().slice(0,10);refreshDash();
+}
+function refreshDash(){
+  updHdr();
+  const today=new Date().toISOString().slice(0,10);
+  const isToday=S.dashDate===today;
+  document.getElementById('dashLbl').textContent=isToday?'Hari ini':fmtDate(S.dashDate);
+  document.getElementById('dayNext').style.opacity=isToday?'.3':'1';
+  document.getElementById('dayNext').style.pointerEvents=isToday?'none':'auto';
+  const df=S.feeds.filter(f=>f.date===S.dashDate);
+  const dd=S.diapers.filter(d=>d.date===S.dashDate);
+  const sorted=[...df].sort((a,b)=>b.ts-a.ts);
+  // Last feed banner
+  if(sorted.length>0){
+    const last=sorted[0],agoMs=Date.now()-last.ts,ago=msHM(agoMs);
+    document.getElementById('lfbMain').textContent=ftLabel(last.type)+' — '+ago+' yang lalu';
+    document.getElementById('lfbSub').textContent=fmtTime(last.ts);
+    const nxt=2.5*3600000-agoMs;
+    document.getElementById('lfbNxt').textContent=isToday?(nxt>0?'⏰ Berikutnya: '+msHM(nxt)+' lagi':'⚡ Waktunya menyusui!'):'';
+  } else {
+    document.getElementById('lfbMain').textContent='Belum ada catatan';
+    document.getElementById('lfbSub').textContent=isToday?'Catat menyusui pertama':'Tidak ada catatan';
+    document.getElementById('lfbNxt').textContent='';
+  }
+  // Stats
+  const bf=df.filter(f=>f.type==='breast');
+  const bt=bf.reduce((s,f)=>s+(f.dL||0)+(f.dR||0),0);
+  document.getElementById('dBS').textContent=bf.length;
+  document.getElementById('dBT').textContent=bt+' mnt total';
+  const ml=df.filter(f=>f.type==='bottle'||f.type==='formula').reduce((s,f)=>s+(f.amt||0),0);
+  const fc=df.filter(f=>f.type==='bottle'||f.type==='formula').length;
+  document.getElementById('dFL').textContent=ml;
+  document.getElementById('dFC').textContent=fc+' kali pemberian';
+  const wet=dd.filter(d=>d.dtype==='wet'||d.dtype==='mixed').length;
+  const dry=dd.filter(d=>d.dtype==='dirty'||d.dtype==='mixed').length;
+  document.getElementById('dWD').textContent=wet;
+  document.getElementById('dDD').textContent=dry+' popok kotor';
+  if(sorted.length>0&&isToday){
+    const min=Math.floor((Date.now()-sorted[0].ts)/60000);
+    document.getElementById('dSL').textContent=min<60?min+'m':Math.floor(min/60)+'j '+(min%60)+'m';
+  } else document.getElementById('dSL').textContent='—';
+  document.getElementById('dTF').textContent=df.length+' sesi hari ini';
+  // Feed list
+  const el=document.getElementById('dashList');
+  el.innerHTML=sorted.length?sorted.map(f=>fiHTML(f,false)).join(''):'<div class="empty"><div class="ico">📋</div><p>Belum ada catatan.</p></div>';
+  // IDAI tip
+  const am=S.profile?calcAgeM(S.profile.dob):0;
+  let tip='📌 <strong>Tips IDAI:</strong> ';
+  if(am<1)tip+='Bayi baru lahir menyusu 8-12x/hari. Durasi 10-20 mnt per sisi.';
+  else if(am<3)tip+='Menyusui on-demand setiap 2-3 jam. ASI eksklusif sangat dianjurkan.';
+  else if(am<6)tip+='Lanjutkan ASI eksklusif. Bayi idealnya menyusu 7-9x/hari.';
+  else tip+='MPASI dimulai usia 6 bulan. Lanjutkan ASI hingga 2 tahun atau lebih.';
+  document.getElementById('idaiTip').innerHTML=tip;
+}
+
+// ── BREAST TIMER ──
+let T={on:false,side:null,dL:0,dR:0,st:null,iv:null};
+function actSide(s){
+  if(T.on&&T.side!==s){
+    const e=Math.floor((Date.now()-T.st)/1000);
+    if(T.side==='L')T.dL+=e;else T.dR+=e;
+    T.side=s;T.st=Date.now();updSideBtns();updTmrDisp();
+  } else if(!T.on){T.side=s;togTmr();return}
+  updSideBtns();
+}
+function togTmr(){
+  if(!T.side){toast('Pilih sisi dulu (Kiri/Kanan)');return}
+  if(T.on){
+    T.dL+=T.side==='L'?Math.floor((Date.now()-T.st)/1000):0;
+    T.dR+=T.side==='R'?Math.floor((Date.now()-T.st)/1000):0;
+    T.on=false;clearInterval(T.iv);document.getElementById('btnTmr').textContent='▶ Lanjut';
+  } else {
+    T.on=true;T.st=Date.now();T.iv=setInterval(updTmrDisp,1000);
+    document.getElementById('btnTmr').textContent='⏸ Jeda';
+  }
+  updSideBtns();updTmrDisp();
+}
+function updTmrDisp(){
+  const eL=T.on&&T.side==='L'?Math.floor((Date.now()-T.st)/1000):0;
+  const eR=T.on&&T.side==='R'?Math.floor((Date.now()-T.st)/1000):0;
+  const tot=T.dL+T.dR+eL+eR;
+  document.getElementById('tmrDisp').textContent=s2mm(tot);
+  document.getElementById('durL').textContent=Math.floor((T.dL+eL)/60)+' mnt';
+  document.getElementById('durR').textContent=Math.floor((T.dR+eR)/60)+' mnt';
+  document.getElementById('tmrLbl').textContent=T.on?('Sisi '+(T.side==='L'?'Kiri':'Kanan')+' sedang berjalan'):(T.dL+T.dR>0?'Timer dijeda':'Pilih sisi untuk mulai');
+}
+function updSideBtns(){
+  const bL=document.getElementById('btnL'),bR=document.getElementById('btnR');
+  bL.className='sdb'+(T.on&&T.side==='L'?' al':T.side==='L'&&T.dL>0?' al':'');
+  bR.className='sdb'+(T.on&&T.side==='R'?' ar':T.side==='R'&&T.dR>0?' ar':'');
+}
+function rstTmr(){
+  clearInterval(T.iv);T={on:false,side:null,dL:0,dR:0,st:null,iv:null};
+  document.getElementById('tmrDisp').textContent='00:00';
+  document.getElementById('durL').textContent='0 mnt';
+  document.getElementById('durR').textContent='0 mnt';
+  document.getElementById('tmrLbl').textContent='Pilih sisi untuk mulai';
+  document.getElementById('btnTmr').textContent='▶ Mulai';
+  updSideBtns();
+}
+function saveBreast(){
+  if(T.on){
+    if(T.side==='L')T.dL+=Math.floor((Date.now()-T.st)/1000);
+    else T.dR+=Math.floor((Date.now()-T.st)/1000);
+    T.on=false;clearInterval(T.iv);
+  }
+  const dL=Math.floor(T.dL/60),dR=Math.floor(T.dR/60);
+  if(dL+dR===0){toast('Gunakan timer untuk mencatat durasi');return}
+  const tv=document.getElementById('brstTime').value;
+  const ts=tv?new Date(tv).getTime():Date.now();
+  S.feeds.push({id:uid(),type:'breast',dL,dR,date:new Date(ts).toISOString().slice(0,10),ts,note:document.getElementById('brstNote').value});
+  save();rstTmr();document.getElementById('brstNote').value='';
+  toast('✅ Catatan menyusui tersimpan!');renderFeedHist();
+}
+
+// ── PUMP TIMER ──
+let PT={on:false,dur:0,st:null,iv:null};
+function togPmp(){
+  if(PT.on){PT.dur+=Math.floor((Date.now()-PT.st)/1000);PT.on=false;clearInterval(PT.iv);document.getElementById('btnPmp').textContent='▶ Lanjut'}
+  else{PT.on=true;PT.st=Date.now();PT.iv=setInterval(()=>{const t=PT.dur+Math.floor((Date.now()-PT.st)/1000);document.getElementById('pmpDisp').textContent=s2mm(t)},1000);document.getElementById('btnPmp').textContent='⏸ Jeda'}
+}
+function rstPmp(){clearInterval(PT.iv);PT={on:false,dur:0,st:null,iv:null};document.getElementById('pmpDisp').textContent='00:00';document.getElementById('btnPmp').textContent='▶ Mulai'}
+function savePump(){
+  if(PT.on){PT.dur+=Math.floor((Date.now()-PT.st)/1000);PT.on=false;clearInterval(PT.iv)}
+  const amt=parseInt(document.getElementById('pmpAmt').value)||0;
+  const tv=document.getElementById('pmpTime').value;const ts=tv?new Date(tv).getTime():Date.now();
+  S.feeds.push({id:uid(),type:'pump',amt,dur:Math.floor(PT.dur/60),date:new Date(ts).toISOString().slice(0,10),ts,note:document.getElementById('pmpNote').value});
+  save();rstPmp();document.getElementById('pmpAmt').value='';document.getElementById('pmpNote').value='';
+  toast('✅ Catatan pompa tersimpan!');renderFeedHist();
+}
+function saveBottle(){
+  const amt=parseInt(document.getElementById('botAmt').value);
+  if(!amt||amt<=0){toast('Masukkan jumlah ml');return}
+  const tv=document.getElementById('botTime').value;const ts=tv?new Date(tv).getTime():Date.now();
+  S.feeds.push({id:uid(),type:'bottle',amt,date:new Date(ts).toISOString().slice(0,10),ts,note:document.getElementById('botNote').value});
+  save();document.getElementById('botAmt').value='';document.getElementById('botNote').value='';
+  toast('✅ Catatan ASIP tersimpan!');renderFeedHist();
+}
+function saveFormula(){
+  const amt=parseInt(document.getElementById('fmlAmt').value);
+  if(!amt||amt<=0){toast('Masukkan jumlah ml');return}
+  const tv=document.getElementById('fmlTime').value;const ts=tv?new Date(tv).getTime():Date.now();
+  S.feeds.push({id:uid(),type:'formula',amt,brand:document.getElementById('fmlBrand').value,date:new Date(ts).toISOString().slice(0,10),ts,note:document.getElementById('fmlNote').value});
+  save();document.getElementById('fmlAmt').value='';document.getElementById('fmlBrand').value='';document.getElementById('fmlNote').value='';
+  toast('✅ Catatan sufor tersimpan!');renderFeedHist();
+}
+
+// ── FEED TYPE SELECTOR ──
+function selFeedType(btn){
+  document.querySelectorAll('.ftb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const t=btn.dataset.type;
+  document.getElementById('pBreast').style.display=t==='breast'?'block':'none';
+  document.getElementById('pPump').style.display=t==='pump'?'block':'none';
+  document.getElementById('pBottle').style.display=t==='bottle'?'block':'none';
+  document.getElementById('pFormula').style.display=t==='formula'?'block':'none';
+}
+
+// ── FEED HISTORY ──
+function renderFeedHist(){
+  const today=new Date().toISOString().slice(0,10);
+  const tf=S.feeds.filter(f=>f.date===today).sort((a,b)=>b.ts-a.ts);
+  const el=document.getElementById('feedHist');
+  el.innerHTML=tf.length?tf.map(f=>fiHTML(f,true)).join(''):'<div class="empty"><div class="ico">📋</div><p>Belum ada catatan hari ini.</p></div>';
+}
+function fiHTML(f,del){
+  const ico={breast:'🤱',pump:'🧴',bottle:'🍶',formula:'🍼'};
+  const bg={breast:'#FFF0F5',pump:'#F0F5FF',bottle:'#F0FFF5',formula:'#FFF8EE'};
+  let det='';
+  if(f.type==='breast'){const p=[];if(f.dL)p.push('Kiri '+f.dL+' mnt');if(f.dR)p.push('Kanan '+f.dR+' mnt');det=p.join(' · ')||'—'}
+  else if(f.type==='pump'){det=(f.amt?f.amt+'ml':'')+(f.dur?' · '+f.dur+' mnt':'')}
+  else{det=f.amt?f.amt+'ml':'—';if(f.brand)det+=' · '+f.brand}
+  if(f.note)det+=(det?' · ':'')+f.note;
+  const db=del?`<button class="del-btn" onclick="delFeed('${f.id}')">✕</button>`:'';
+  return`<div class="fi-row"><div class="fi-ico" style="background:${bg[f.type]||'#f5f5f5'}">${ico[f.type]||'🍼'}</div><div class="fi-body"><div class="fi-type">${ftLabel(f.type)}</div><div class="fi-det">${det}</div></div><div class="fi-time">${fmtTime(f.ts)}</div>${db}</div>`;
+}
+function delFeed(id){S.feeds=S.feeds.filter(f=>f.id!==id);save();renderFeedHist();refreshDash();toast('Catatan dihapus')}
+
+// ── DIAPER ──
+function selDiaper(btn){document.querySelectorAll('.dtb').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function saveDiaper(){
+  const ab=document.querySelector('.dtb.active');const dtype=ab?ab.dataset.dtype:'wet';
+  const tv=document.getElementById('dTime').value;const ts=tv?new Date(tv).getTime():Date.now();
+  const color=document.getElementById('dColor').value;
+  S.diapers.push({id:uid(),dtype,color,date:new Date(ts).toISOString().slice(0,10),ts,note:document.getElementById('dNote').value});
+  save();document.getElementById('dColor').value='';document.getElementById('dNote').value='';
+  toast('✅ Catatan popok tersimpan!');renderDiaperHist();updDiaperStats();
+  if(color==='putih'||color==='merah')setTimeout(()=>toast('⚠️ Segera konsultasikan ke dokter!'),1600);
+}
+function updDiaperStats(){
+  const today=new Date().toISOString().slice(0,10);
+  const td=S.diapers.filter(d=>d.date===today);
+  document.getElementById('dpW').textContent=td.filter(d=>d.dtype==='wet'||d.dtype==='mixed').length;
+  document.getElementById('dpD').textContent=td.filter(d=>d.dtype==='dirty'||d.dtype==='mixed').length;
+}
+function renderDiaperHist(){
+  const today=new Date().toISOString().slice(0,10);
+  const td=S.diapers.filter(d=>d.date===today).sort((a,b)=>b.ts-a.ts);
+  const el=document.getElementById('diaperHist');
+  const ico={wet:'💧',dirty:'💩',mixed:'💧💩'};const lbl={wet:'Pipis',dirty:'BAB',mixed:'Pipis & BAB'};
+  el.innerHTML=td.length?td.map(d=>`<div class="fi-row"><div class="fi-ico" style="background:#FFF8EE">${ico[d.dtype]||'💧'}</div><div class="fi-body"><div class="fi-type">${lbl[d.dtype]||d.dtype}</div><div class="fi-det">${d.color?'Warna: '+d.color:''}${d.note?(d.color?' · ':'')+d.note:''}</div></div><div class="fi-time">${fmtTime(d.ts)}</div><button class="del-btn" onclick="delDiaper('${d.id}')">✕</button></div>`).join(''):'<div class="empty"><div class="ico">📋</div><p>Belum ada catatan.</p></div>';
+}
+function delDiaper(id){S.diapers=S.diapers.filter(d=>d.id!==id);save();renderDiaperHist();updDiaperStats();toast('Catatan dihapus')}
+
+// ── WEIGHT & CHART ──
+const WHO={
+  G:{m:[0,1,2,3,4,5,6,7,8,9,10,11,12,15,18,21,24],
+    p3:[2.4,3.2,3.9,4.5,4.9,5.3,5.7,6.0,6.3,6.5,6.7,6.9,7.0,7.6,8.1,8.6,9.0],
+    p15:[2.7,3.6,4.3,5.0,5.5,5.9,6.3,6.7,7.0,7.2,7.5,7.7,7.9,8.5,9.1,9.7,10.2],
+    p50:[3.2,4.2,5.1,5.8,6.4,6.9,7.3,7.6,7.9,8.2,8.5,8.7,8.9,9.6,10.2,10.9,11.5],
+    p85:[3.7,4.8,5.8,6.6,7.3,7.8,8.3,8.7,9.1,9.4,9.7,10.0,10.3,11.1,11.8,12.6,13.3],
+    p97:[4.2,5.5,6.6,7.5,8.2,8.8,9.3,9.8,10.2,10.5,10.9,11.2,11.5,12.4,13.2,14.0,14.8]},
+  B:{m:[0,1,2,3,4,5,6,7,8,9,10,11,12,15,18,21,24],
+    p3:[2.5,3.4,4.3,5.0,5.6,6.0,6.4,6.7,7.0,7.2,7.5,7.7,7.8,8.4,8.9,9.4,9.7],
+    p15:[2.9,3.9,4.9,5.7,6.2,6.7,7.1,7.4,7.7,8.0,8.2,8.4,8.6,9.3,9.9,10.4,10.8],
+    p50:[3.3,4.5,5.6,6.4,7.0,7.5,7.9,8.3,8.6,8.9,9.2,9.4,9.6,10.3,10.9,11.5,12.0],
+    p85:[3.9,5.1,6.3,7.2,7.8,8.4,8.8,9.2,9.6,9.9,10.2,10.5,10.7,11.5,12.2,12.9,13.5],
+    p97:[4.4,5.8,7.1,8.0,8.7,9.3,9.8,10.3,10.7,11.0,11.4,11.7,11.9,12.8,13.7,14.5,15.3]}
+};
+let wChart=null;
+
+function saveWeight(){
+  const g=parseInt(document.getElementById('wGram').value);
+  const d=document.getElementById('wDate').value;
+  if(!g||g<500||g>30000){toast('Masukkan berat yang valid (gram)');return}
+  if(!d){toast('Pilih tanggal');return}
+  S.weights.push({id:uid(),weight:g,date:d,note:document.getElementById('wNote').value,ts:new Date(d).getTime()});
+  S.weights.sort((a,b)=>a.ts-b.ts);save();
+  document.getElementById('wGram').value='';document.getElementById('wNote').value='';
+  toast('✅ Data berat tersimpan!');renderWeight();renderWHist();
+}
+
+function renderWeight(){
+  const ctx=document.getElementById('wChart').getContext('2d');
+  const w=S.profile?.gender==='L'?WHO.B:WHO.G;
+  const dob=S.profile?.dob;
+  const bd=S.weights.map(x=>{
+    let am=0;if(dob){const ms=new Date(x.date)-new Date(dob);am=Math.max(0,ms/(1000*60*60*24*30.44))}
+    return{x:parseFloat(am.toFixed(2)),y:x.weight/1000};
+  });
+  const ds=[
+    {label:'P3',data:w.m.map((m,i)=>({x:m,y:w.p3[i]})),borderColor:'#B8A9D9',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false,tension:.4},
+    {label:'P15',data:w.m.map((m,i)=>({x:m,y:w.p15[i]})),borderColor:'#D4C8F0',borderWidth:1,borderDash:[3,4],pointRadius:0,fill:false,tension:.4},
+    {label:'P50',data:w.m.map((m,i)=>({x:m,y:w.p50[i]})),borderColor:'#6BC99A',borderWidth:2.5,pointRadius:0,fill:false,tension:.4},
+    {label:'P85',data:w.m.map((m,i)=>({x:m,y:w.p85[i]})),borderColor:'#D4C8F0',borderWidth:1,borderDash:[3,4],pointRadius:0,fill:false,tension:.4},
+    {label:'P97',data:w.m.map((m,i)=>({x:m,y:w.p97[i]})),borderColor:'#B8A9D9',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false,tension:.4},
+    {label:'Berat Bayi',data:bd,borderColor:'#E87DA0',backgroundColor:'#E87DA0',borderWidth:2.5,pointRadius:5,pointBackgroundColor:'#E87DA0',fill:false,tension:.3}
+  ];
+  if(wChart)wChart.destroy();
+  wChart=new Chart(ctx,{type:'line',data:{datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,parsing:false,
+    scales:{
+      x:{type:'linear',title:{display:true,text:'Usia (bulan)',font:{size:9}},min:0,max:24,ticks:{font:{size:9}}},
+      y:{title:{display:true,text:'Berat (kg)',font:{size:9}},ticks:{font:{size:9}}}
+    },
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label==='Berat Bayi'?`${(c.raw.y*1000).toFixed(0)}g (${c.raw.y.toFixed(2)}kg)`:`${c.dataset.label}: ${c.raw.y.toFixed(1)}kg`}}}
+  }});
+  // Percentile label
+  if(bd.length>0&&dob){
+    const last=bd[bd.length-1];
+    const idx=w.m.reduce((b,m,i)=>Math.abs(m-last.x)<Math.abs(w.m[b]-last.x)?i:b,0);
+    const kg=last.y;
+    let pl='';
+    if(kg<w.p3[idx])pl='< P3 ⚠️';
+    else if(kg<w.p15[idx])pl='P3–P15';
+    else if(kg<w.p50[idx])pl='P15–P50';
+    else if(kg<w.p85[idx])pl='P50–P85';
+    else if(kg<w.p97[idx])pl='P85–P97';
+    else pl='> P97';
+    document.getElementById('wPct').textContent=pl;
+  }
+  renderWSummary();
+}
+
+function renderWSummary(){
+  const el=document.getElementById('wSum');
+  if(S.weights.length===0){el.innerHTML='<div class="empty"><div class="ico">⚖️</div><p>Belum ada data berat.</p></div>';return}
+  const sorted=[...S.weights].sort((a,b)=>a.ts-b.ts);
+  const last=sorted[sorted.length-1],birth=sorted[0];
+  const gain=last.weight-birth.weight;
+  const ageDays=Math.floor((new Date(last.date)-new Date(birth.date))/86400000);
+  let msg='';
+  if(ageDays<=14&&gain<0){
+    const pct=(Math.abs(gain)/birth.weight*100).toFixed(1);
+    msg=Math.abs(gain)/birth.weight>0.1?'⚠️ Penurunan >10% dari berat lahir. Segera konsultasi dokter.':`📉 Turun ${pct}% dari berat lahir (normal, maks 10%)`;
+  } else if(ageDays>14&&gain<0){
+    msg='⚠️ Berat di bawah berat lahir setelah 14 hari. Konsultasikan ke dokter.';
+  } else {
+    const gpd=ageDays>0?(gain/ageDays).toFixed(1):0;
+    msg=`✅ Rata-rata naik ${gpd}g/hari dari berat lahir`;
+  }
+  el.innerHTML=`<div style="display:flex;flex-direction:column;gap:9px">
+    <div style="display:flex;justify-content:space-between"><span style="font-size:.79rem;color:var(--text-m)">Berat Terakhir</span><strong>${(last.weight/1000).toFixed(2)} kg</strong></div>
+    <div style="display:flex;justify-content:space-between"><span style="font-size:.79rem;color:var(--text-m)">Berat Lahir</span><span>${(birth.weight/1000).toFixed(2)} kg</span></div>
+    <div style="display:flex;justify-content:space-between"><span style="font-size:.79rem;color:var(--text-m)">Total Kenaikan</span><span style="font-weight:700;color:${gain>=0?'var(--mint)':'var(--danger)'}">${gain>=0?'+':''}${gain}g</span></div>
+    <div class="ib" style="margin:0">${msg}</div>
+  </div>`;
+}
+
+function renderWHist(){
+  const el=document.getElementById('wHist');
+  const sorted=[...S.weights].sort((a,b)=>b.ts-a.ts);
+  if(!sorted.length){el.innerHTML='<div class="empty"><div class="ico">📋</div><p>Belum ada data.</p></div>';return}
+  el.innerHTML=sorted.map((w,i)=>{
+    const prev=sorted[i+1];const diff=prev?w.weight-prev.weight:null;
+    const dh=diff!==null?`<div class="wdiff ${diff>=0?'wup':'wdn'}">${diff>=0?'+':''}${diff}g</div>`:'';
+    const age=S.profile?.dob?()=>{const d=Math.floor((new Date(w.date)-new Date(S.profile.dob))/86400000);return d<7?d+' hari':d<30?Math.floor(d/7)+' mgg':Math.floor(d/30.44)+' bln'}():'';
+    return`<div class="we"><div class="wb">${(w.weight/1000).toFixed(2)}<small>kg</small></div><div class="wi"><div class="wd">${fmtDate(w.date)}${w.note?' · '+w.note:''}</div><div class="wa">Usia: ${age}</div></div>${dh}<button class="del-btn" onclick="delWeight('${w.id}')">✕</button></div>`;
+  }).join('');
+}
+function delWeight(id){S.weights=S.weights.filter(w=>w.id!==id);save();renderWeight();renderWHist();toast('Data dihapus')}
+
+// ── VACCINE SCHEDULE (IDAI 2023) ──
+const VACC=[
+  {lbl:'Lahir (0 hari)',am:0,vs:[
+    {id:'hb0',n:'Hepatitis B (HB-0)',d:'Diberikan dalam 12 jam setelah lahir.',wajib:true},
+    {id:'opv0',n:'Polio Oral (OPV-0)',d:'Tetes polio oral saat lahir.',wajib:true}
+  ]},
+  {lbl:'1 Bulan',am:1,vs:[
+    {id:'bcg',n:'BCG',d:'Perlindungan terhadap TBC. Sebaiknya sebelum usia 2 bulan.',wajib:true},
+    {id:'opv1',n:'Polio Oral (OPV-1)',d:'Tetes polio dosis ke-2.',wajib:true}
+  ]},
+  {lbl:'2 Bulan',am:2,vs:[
+    {id:'dpt1',n:'DPT-HB-Hib 1',d:'Difteri, Pertusis, Tetanus, Hepatitis B, Hib — dosis 1.',wajib:true},
+    {id:'opv2',n:'Polio Oral (OPV-2)',d:'Tetes polio dosis ke-3.',wajib:true},
+    {id:'pcv1',n:'PCV-1 (Pneumokokus)',d:'Perlindungan radang paru & meningitis — rekomendasi IDAI.',wajib:false},
+    {id:'rv1',n:'Rotavirus 1',d:'Pencegahan diare rotavirus — rekomendasi IDAI.',wajib:false}
+  ]},
+  {lbl:'3 Bulan',am:3,vs:[
+    {id:'dpt2',n:'DPT-HB-Hib 2',d:'Dosis ke-2.',wajib:true},
+    {id:'opv3',n:'Polio Oral (OPV-3)',d:'Tetes polio dosis ke-4.',wajib:true},
+    {id:'pcv2',n:'PCV-2',d:'Pneumokokus dosis ke-2.',wajib:false},
+    {id:'rv2',n:'Rotavirus 2',d:'Rotavirus dosis ke-2.',wajib:false}
+  ]},
+  {lbl:'4 Bulan',am:4,vs:[
+    {id:'dpt3',n:'DPT-HB-Hib 3',d:'Dosis ke-3.',wajib:true},
+    {id:'ipv',n:'Polio Suntik (IPV)',d:'Inactivated Polio Vaccine — diberikan bersamaan OPV ke-4.',wajib:true},
+    {id:'opv4',n:'Polio Oral (OPV-4)',d:'Tetes polio dosis ke-5.',wajib:true},
+    {id:'pcv3',n:'PCV-3',d:'Pneumokokus dosis ke-3.',wajib:false},
+    {id:'rv3',n:'Rotavirus 3',d:'Dosis ke-3 (jika pakai Rotateq).',wajib:false}
+  ]},
+  {lbl:'6 Bulan',am:6,vs:[
+    {id:'flu1',n:'Influenza (pertama)',d:'Dianjurkan mulai usia 6 bulan. Diulang setiap tahun.',wajib:false}
+  ]},
+  {lbl:'9 Bulan',am:9,vs:[
+    {id:'mr',n:'MR (Campak-Rubela)',d:'Wajib dalam program nasional. Perlindungan campak & rubela.',wajib:true},
+    {id:'je',n:'Japanese Encephalitis',d:'Untuk daerah endemis (Bali, NTT, Kalimantan, Papua).',wajib:false}
+  ]},
+  {lbl:'12 Bulan',am:12,vs:[
+    {id:'pcvb',n:'PCV Booster',d:'Booster pneumokokus setelah seri primer lengkap.',wajib:false},
+    {id:'var1',n:'Varisela 1',d:'Vaksin cacar air dosis pertama.',wajib:false},
+    {id:'hepa1',n:'Hepatitis A 1',d:'Perlindungan Hepatitis A — dosis pertama.',wajib:false}
+  ]},
+  {lbl:'15 Bulan',am:15,vs:[
+    {id:'mmr',n:'MMR',d:'Campak, Gondongan, Rubela — booster. Jika belum MR di 9 bulan.',wajib:false}
+  ]},
+  {lbl:'18 Bulan',am:18,vs:[
+    {id:'dptb',n:'DPT-HB-Hib Booster',d:'Booster dosis ke-4.',wajib:true},
+    {id:'poliob',n:'Polio Booster (OPV/IPV)',d:'Booster polio oral atau suntik.',wajib:true},
+    {id:'var2',n:'Varisela 2',d:'Dosis ke-2 cacar air.',wajib:false},
+    {id:'hepa2',n:'Hepatitis A 2',d:'Dosis ke-2 (6-12 bulan setelah dosis 1).',wajib:false}
+  ]},
+  {lbl:'24 Bulan',am:24,vs:[
+    {id:'tifoid',n:'Tifoid',d:'Perlindungan demam tifoid. Diulang setiap 3 tahun.',wajib:false},
+    {id:'flu2y',n:'Influenza (tahunan)',d:'Pengulangan vaksin influenza setiap tahun.',wajib:false}
+  ]}
+];
+
+function renderVaccine(){
+  if(!S.profile)return;
+  const dob=new Date(S.profile.dob),now=new Date();
+  const am=(now-dob)/(1000*60*60*24*30.44);
+  document.getElementById('vAge').textContent=calcAge(S.profile.dob);
+  let done=0,pend=0;
+  const el=document.getElementById('vTimeline');el.innerHTML='';
+  VACC.forEach(g=>{
+    const gd=document.createElement('div');gd.className='vag';
+    gd.innerHTML=`<div class="val-"><div class="vad"></div>${g.lbl}</div>`;
+    g.vs.forEach(v=>{
+      const isDone=!!S.vaccines[v.id];
+      const dueDate=new Date(dob.getTime()+g.am*30.44*86400000);
+      const isOv=!isDone&&now>dueDate&&am>g.am+1.5;
+      const isUp=!isDone&&am>=g.am-0.5&&!isOv;
+      const isFut=!isDone&&!isUp&&!isOv;
+      if(isDone)done++;else if(isUp||isOv)pend++;
+      let st='',sc='';
+      if(isDone){st='Selesai ✓';sc='done'}
+      else if(isOv){st='Terlambat!';sc='ov'}
+      else if(isUp){st='Segera';sc='up'}
+      else{st=fmtDate(dueDate.toISOString().slice(0,10));sc='fut'}
+      const doneDate=S.vaccines[v.id]?.date?`<div class="vdate">Diberikan: ${fmtDate(S.vaccines[v.id].date)}</div>`:'';
+      const wb=v.wajib?'<span class="badge bp" style="font-size:.62rem;padding:1px 6px;margin-left:4px">Wajib</span>':'';
+      const vi=document.createElement('div');vi.className='vi';
+      vi.innerHTML=`<div class="vc ${isDone?'done':isOv?'ov':''}" onclick="togVacc('${v.id}')">${isDone?'✓':''}</div><div class="vb"><div class="vn">${v.n}${wb}</div><div class="vdesc">${v.d}</div>${doneDate}</div><div class="vs ${sc}">${st}</div>`;
+      gd.appendChild(vi);
+    });
+    el.appendChild(gd);
+  });
+  document.getElementById('vDone').textContent=done+' selesai';
+  document.getElementById('vPend').textContent=pend+' perlu';
+}
+function togVacc(id){
+  if(S.vaccines[id])delete S.vaccines[id];
+  else S.vaccines[id]={date:new Date().toISOString().slice(0,10)};
+  DB.sv('vaccines',S.vaccines);renderVaccine();
+  toast(S.vaccines[id]?'✅ Imunisasi dicatat!':'Centang dihapus');
+}
+
+// ── UTILS ──
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function s2mm(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function msHM(ms){const m=Math.floor(Math.abs(ms)/60000),h=Math.floor(m/60);return h>0?h+'j '+m%60+'mnt':m+' mnt'}
+function fmtTime(ts){return new Date(ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
+function fmtDate(ds){return new Date(ds+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}
+function ftLabel(t){return{breast:'Menyusui',pump:'Pompa ASI',bottle:'ASIP Botol',formula:'Susu Formula'}[t]||t}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)}
+
+setInterval(()=>{if(S.view==='vDash')refreshDash()},60000);
+</script>
+</body>
+</html>
